@@ -10,11 +10,13 @@ namespace FoodRebalance
     public class FoodSettings : ModSettings
     {
         public int tier = 2; // 0 light, 1 standard, 2 hardcore
+        public float hungerRateMultiplier = 1.25f;
 
         public override void ExposeData()
         {
             base.ExposeData();
             Scribe_Values.Look(ref tier, "tier", 2);
+            Scribe_Values.Look(ref hungerRateMultiplier, "hungerRateMultiplier", 1.25f);
         }
     }
 
@@ -37,19 +39,26 @@ namespace FoodRebalance
             Listing_Standard list = new Listing_Standard();
             list.Begin(inRect);
             list.Label("选择强度：");
-            if (list.RadioButton("轻量：50 格沃土水稻约养活 4.8 人", Settings.tier == 0))
+            if (list.RadioButton("轻量：默认饥饿下 50 格沃土水稻约养活 3.8 人", Settings.tier == 0))
             {
                 Settings.tier = 0;
                 FoodRebalanceApply.Apply();
             }
-            if (list.RadioButton("标准：50 格沃土水稻约养活 3.2 人", Settings.tier == 1))
+            if (list.RadioButton("标准：默认饥饿下 50 格沃土水稻约养活 2.6 人", Settings.tier == 1))
             {
                 Settings.tier = 1;
                 FoodRebalanceApply.Apply();
             }
-            if (list.RadioButton("硬核：50 格沃土水稻约养活 1.9 人", Settings.tier == 2))
+            if (list.RadioButton("硬核：默认饥饿下 50 格沃土水稻约养活 1.5 人", Settings.tier == 2))
             {
                 Settings.tier = 2;
+                FoodRebalanceApply.Apply();
+            }
+            list.Gap(8f);
+            list.Label("人形饥饿速率倍率：" + Settings.hungerRateMultiplier.ToString("0.00") + "x（1.25x 约等于每天两餐）");
+            Settings.hungerRateMultiplier = list.Slider(Settings.hungerRateMultiplier, 1f, 2.5f);
+            if (list.ButtonText("应用饥饿速率"))
+            {
                 FoodRebalanceApply.Apply();
             }
             list.Gap(8f);
@@ -81,6 +90,7 @@ namespace FoodRebalance
         private static readonly Dictionary<PlantProperties, float> harvestWorkBase = new Dictionary<PlantProperties, float>();
         private static readonly Dictionary<RecipeDef, float> recipeWorkBase = new Dictionary<RecipeDef, float>();
         private static readonly Dictionary<ThingDef, float> mealWorkBase = new Dictionary<ThingDef, float>();
+        private static readonly Dictionary<RaceProperties, float> hungerRateBase = new Dictionary<RaceProperties, float>();
 
         private class TierData
         {
@@ -158,6 +168,7 @@ namespace FoodRebalance
             ApplyMealRecipes(d);
             ApplyMealWork(d.workMult);
             SetStat("MealNutrientPaste", StatDefOf.Nutrition, d.pasteNutrition);
+            ApplyHungerRate();
         }
 
         private static void CaptureBases()
@@ -170,6 +181,10 @@ namespace FoodRebalance
                 {
                     sowWorkBase[def.plant] = def.plant.sowWork;
                     harvestWorkBase[def.plant] = def.plant.harvestWork;
+                }
+                if (def.race != null && def.race.Humanlike && !hungerRateBase.ContainsKey(def.race))
+                {
+                    hungerRateBase[def.race] = def.race.baseHungerRate;
                 }
                 if (def.defName == "MealSimple" || def.defName.StartsWith("MealFine") || def.defName.StartsWith("MealLavish"))
                 {
@@ -217,6 +232,15 @@ namespace FoodRebalance
                 if (n == "MealSimple" || n.StartsWith("MealFine") || n.StartsWith("MealLavish")) return true;
             }
             return false;
+        }
+
+        private static void ApplyHungerRate()
+        {
+            float multiplier = FoodRebalanceMod.Settings == null ? 1.25f : Mathf.Clamp(FoodRebalanceMod.Settings.hungerRateMultiplier, 1f, 2.5f);
+            foreach (KeyValuePair<RaceProperties, float> kvp in hungerRateBase)
+            {
+                if (kvp.Key != null) kvp.Key.baseHungerRate = kvp.Value * multiplier;
+            }
         }
 
         private static void ApplyMealRecipes(TierData d)
