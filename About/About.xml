@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>硬核食物与农业</name>
+  <author>Local</author>
+  <packageId>lqy.foodrebalance</packageId>
+  <modVersion>1.0.0</modVersion>
+  <supportedVersions>
+    <li>1.6</li>
+  </supportedVersions>
+  <loadAfter>
+    <li>CETeam.CombatExtended</li>
+  </loadAfter>
+  <description>让食物生产不再“两块肥沃地养活全殖民地”。
+
+从三个维度调整：
+- 作物：水稻/土豆/玉米/干草的生长天数、产量和田间工作量
+- 土地：沃土和水培盆的肥力
+- 餐饮：简单餐/精致餐/豪华餐的生食消耗和烹饪工作量，并调整营养膏与干草
+
+提供轻量、标准、硬核三档，默认硬核；可在 Mod 设置中切换。
+
+不影响 Combat Extended 的战斗内容；老存档可直接加载，但正在生长的作物会按新生长天数重新计算成熟时间。</description>
+</ModMetaData>
